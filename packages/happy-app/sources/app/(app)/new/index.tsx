@@ -47,6 +47,7 @@ import { ActionMenuModal } from '@/components/ActionMenuModal';
 import type { ActionMenuItem } from '@/components/ActionMenu';
 import { MODEL_MODE_DEFAULT, findAgentModel, isModelModeFormat, isModelModeOffered, parseModelMode, type MessageAttachment } from 'happy-wire';
 import { FolderPickerSheet } from '@/components/FolderPickerSheet';
+import { CodexProjectPicker } from '@/components/CodexProjectPicker';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { handleFilePasteEvent } from '@/utils/filePaste';
 import { splitComposerFiles } from '@/utils/fileDrop';
@@ -767,6 +768,13 @@ function NewSessionWizard() {
         }
     }, [selectedMachineId, selectedPath, router]);
 
+    const handleCodexDirectorySelected = React.useCallback((path: string) => {
+        hasManualMachineOrPathSelectionRef.current = true;
+        tabDefaultSelectionRef.current = false;
+        setSelectedPath(path);
+        if (pathParam && pathParam !== path) router.setParams({ path });
+    }, [pathParam, router]);
+
     // Session creation
     const handleCreateSession = React.useCallback(async (promptSnapshot?: string, deliverAt?: number) => {
         const promptToSend = (promptSnapshot ?? sessionPrompt).trim();
@@ -1105,6 +1113,28 @@ function NewSessionWizard() {
                         <View style={{ maxWidth: layout.maxWidth, width: '100%', paddingHorizontal: 8, alignSelf: 'center' }}>
                             {externalContextBanner}
                         </View>
+                    </View>
+                )}
+
+                {agentType === 'codex' && sessionType === 'simple' && selectedMachine?.metadata?.platform === 'darwin' && (
+                    <View style={{ maxWidth: layout.maxWidth, width: '100%', paddingHorizontal: 8, marginBottom: 8, alignSelf: 'center' }}>
+                        <CodexProjectPicker
+                            key={selectedMachine.id}
+                            machineId={selectedMachine.id}
+                            online={isMachineOnline(selectedMachine)}
+                            selectedPath={selectedPath}
+                            homeDir={selectedMachine.metadata.homeDir}
+                            onSelect={handleCodexDirectorySelected}
+                            onOpenProjects={() => router.push({
+                                pathname: '/machine/[id]/codex',
+                                params: { id: selectedMachine.id, from: 'new' },
+                            })}
+                            onOpenChats={(project, path) => router.push({
+                                pathname: '/machine/[id]/codex',
+                                params: { id: selectedMachine.id, from: 'new', projectId: project.id, projectName: project.name, projectPath: path },
+                            })}
+                            onSwitchMachine={handleMachineClick}
+                        />
                     </View>
                 )}
 

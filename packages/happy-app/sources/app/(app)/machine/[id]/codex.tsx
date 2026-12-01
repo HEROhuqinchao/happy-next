@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TextInput } from 'react-native';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import {
-    CODEX_DESKTOP_RPC,
     CODEX_DESKTOP_TRIGGER_FILE,
     type CodexDesktopProject,
     type CodexDesktopRequest,
@@ -17,7 +16,7 @@ import { ItemGroup } from '@/components/ItemGroup';
 import { ItemList } from '@/components/ItemList';
 import { useSoftHeaderInset } from '@/components/navigation/softHeader';
 import { Modal } from '@/modal';
-import { apiSocket } from '@/sync/apiSocket';
+import { callCodexDesktop } from '@/sync/codexDesktop';
 import { t } from '@/text';
 import { codexDesktopText } from '@/text/codexDesktop';
 
@@ -82,15 +81,17 @@ function ErrorItem({ message }: { message: string | null }) {
 }
 
 export default function CodexDesktopScreen() {
-    const { id: machineId } = useLocalSearchParams<{ id: string }>();
+    const { id: machineId, from, projectId, projectName, projectPath } = useLocalSearchParams<{
+        id: string; from?: string; projectId?: string; projectName?: string; projectPath?: string;
+    }>();
+    const router = useRouter();
     const inset = useSoftHeaderInset();
-    const send = useCallback<SendRequest>(async request => {
-        const result = await apiSocket.machineRPC<CodexDesktopResponse, CodexDesktopRequest>(machineId, CODEX_DESKTOP_RPC, request);
-        if (!result || !('kind' in result)) throw new Error(codexDesktopText('updateDaemon'));
-        if (result.kind === 'error') throw new Error(result.message);
-        return result;
-    }, [machineId]);
-    const [selected, setSelected] = useState<{ project: CodexDesktopProject; path: string } | null>(null);
+    const send = useCallback<SendRequest>(request => callCodexDesktop(machineId, request), [machineId]);
+    const [selected, setSelected] = useState<{ project: CodexDesktopProject; path: string } | null>(() =>
+        projectId && projectPath ? {
+            project: { id: projectId, name: projectName || projectPath, roots: [projectPath] },
+            path: projectPath,
+        } : null);
     const [chat, setChat] = useState<{ id: string; error?: string; draft?: string } | null>(null);
 
     return (
@@ -108,6 +109,9 @@ export default function CodexDesktopScreen() {
                     onPath={path => setSelected({ ...selected, path })}
                     onThread={(id, error, draft) => setChat({ id, error, draft })}
                     onBack={() => setSelected(null)}
+                    onUseDirectory={from === 'new' ? () => router.dismissTo({
+                        pathname: '/new', params: { machineId, path: selected.path },
+                    }) : undefined}
                 />
             ) : (
                 <DesktopProjects send={send} onSelect={(project, path) => setSelected({ project, path })} />
@@ -148,7 +152,7 @@ function DesktopProjects({ send, onSelect }: {
     );
 }
 
-function DirectoryChats({ machineId, send, project, path, onPath, onThread, onBack }: {
+function DirectoryChats({ machineId, send, project, path, onPath, onThread, onBack, onUseDirectory }: {
     machineId: string;
     send: SendRequest;
     project: CodexDesktopProject;
@@ -156,6 +160,7 @@ function DirectoryChats({ machineId, send, project, path, onPath, onThread, onBa
     onPath: (path: string) => void;
     onThread: (id: string, error?: string, draft?: string) => void;
     onBack: () => void;
+    onUseDirectory?: () => void;
 }) {
     const { busy, error, run } = useAction();
     const folder = useRef<BottomSheetModal>(null);
@@ -175,6 +180,7 @@ function DirectoryChats({ machineId, send, project, path, onPath, onThread, onBa
             <ItemGroup title={project.name}>
                 <Item title={codexDesktopText('projects')} onPress={onBack} disabled={busy} />
                 <Item title={codexDesktopText('browse')} subtitle={path} onPress={() => folder.current?.present()} disabled={busy} />
+                {onUseDirectory && <Item title={codexDesktopText('useDirectory')} disabled={busy || !threads} onPress={onUseDirectory} />}
                 <ErrorItem message={error} />
             </ItemGroup>
             <FolderPickerSheet ref={folder} machineId={machineId} homeDir={project.roots[0]} initialPath={path} onSelect={onPath} />

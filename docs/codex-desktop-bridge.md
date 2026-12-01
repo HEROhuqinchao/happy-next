@@ -1,6 +1,8 @@
 # Codex Desktop bridge on macOS
 
-The **Codex Desktop** entry on a Mac's device page lists registered Codex projects and the chats for a selected directory. It uses the existing encrypted Happy Next machine RPC, including on the public server. Read-only browsing also works when the shared Codex daemon is offline.
+On **Start a new chat**, choose Codex and an online Mac running the updated Happy Next daemon. The **Codex projects** panel shows registered project directories. Tap a directory to use it in the composer, or open its chats. **All projects** opens the full catalog, where **Use this directory** returns to the composer.
+
+The same catalog is available under **Codex Desktop** on the device page. It uses the existing encrypted Happy Next machine RPC, including on the public server. Read-only browsing also works when the shared Codex daemon is offline.
 
 ## Connect both apps to the local daemon
 

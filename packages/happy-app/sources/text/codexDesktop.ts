@@ -5,6 +5,14 @@ const en = {
     machineHint: 'Browse local projects and continue chats on this Mac',
     updateDaemon: 'Run the updated Happy Next daemon on this Mac.',
     projects: 'Codex projects',
+    projectCount: (count: number) => `${count} Codex projects`,
+    allProjects: 'All projects',
+    projectHistory: 'View chats',
+    useDirectory: 'Use this directory',
+    switchMachine: 'Switch Mac',
+    projectLoadError: 'Could not load Codex projects.',
+    projectUnavailable: 'Choose the Mac running the Happy Next development daemon to see its Codex projects.',
+    projectOffline: 'Connect this Mac to load its Codex projects.',
     chats: 'Chats',
     newChat: 'Start a Codex chat',
     noProjects: 'No Codex projects found on this Mac',
@@ -31,11 +39,19 @@ const en = {
     watchPrompt: 'Creating or updating request.ready queues the current draft. Changes during an active turn are combined, and the file contents stay on the Mac.',
 };
 
-const zh: Record<keyof typeof en, string> = {
+const zh: typeof en = {
     title: 'Codex 桌面端',
     machineHint: '浏览本机项目，继续这台 Mac 上的会话',
     updateDaemon: '请在这台 Mac 上运行更新后的 Happy Next daemon。',
     projects: 'Codex 项目',
+    projectCount: (count: number) => `${count} 个 Codex 项目`,
+    allProjects: '查看全部项目',
+    projectHistory: '查看会话',
+    useDirectory: '使用此目录',
+    switchMachine: '切换 Mac',
+    projectLoadError: '暂时无法加载 Codex 项目。',
+    projectUnavailable: '请选择运行 Happy Next 开发版的 Mac，查看它的 Codex 项目。',
+    projectOffline: '这台 Mac 上线后即可加载 Codex 项目。',
     chats: '会话',
     newChat: '新建 Codex 会话',
     noProjects: '这台 Mac 上没有找到 Codex 项目',
@@ -62,6 +78,10 @@ const zh: Record<keyof typeof en, string> = {
     watchPrompt: '在当前工作目录新建或更新 request.ready 后，会话空闲时会发送这条草稿。运行期间的多次变化会合并，文件内容留在 Mac 上。',
 };
 
-export function codexDesktopText(key: keyof typeof en): string {
+export function codexDesktopText(key: Exclude<keyof typeof en, 'projectCount'>): string {
     return (getCurrentLanguage() === 'zh-Hans' ? zh : en)[key];
+}
+
+export function codexDesktopProjectCount(count: number): string {
+    return (getCurrentLanguage() === 'zh-Hans' ? zh : en).projectCount(count);
 }
