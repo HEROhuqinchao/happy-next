@@ -36,6 +36,8 @@ export class CodexControlSocketClient {
   private pendingRequests = new Map<number, PendingRequest>();
   private nextId = 1;
   private closed = false;
+  private notificationHandler?: (method: string, params: unknown) => void;
+  private serverRequestHandler?: (method: string, params: unknown, id: string | number) => boolean;
 
   private constructor(private readonly socket: WebSocket, signal?: AbortSignal) {
     socket.on('message', (data) => this.handleMessage(data.toString()));
@@ -83,6 +85,23 @@ export class CodexControlSocketClient {
     this.socket.send(JSON.stringify(params === undefined ? { method } : { method, params }));
   }
 
+  get connected(): boolean {
+    return !this.closed && this.socket.readyState === WebSocket.OPEN;
+  }
+
+  onNotification(handler: (method: string, params: unknown) => void): void {
+    this.notificationHandler = handler;
+  }
+
+  onServerRequest(handler: (method: string, params: unknown, id: string | number) => boolean): void {
+    this.serverRequestHandler = handler;
+  }
+
+  respond(id: string | number, result: unknown): void {
+    if (!this.connected) throw new Error('Codex control socket closed');
+    this.socket.send(JSON.stringify({ id, result }));
+  }
+
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
@@ -101,11 +120,16 @@ export class CodexControlSocketClient {
       logger.debug(`[CodexControl] Non-JSON message: ${text.slice(0, 200)}`);
       return;
     }
-    if (typeof msg !== 'object' || msg === null || !('id' in msg)) return;
+    if (typeof msg !== 'object' || msg === null) return;
+    if (!('id' in msg)) {
+      if (typeof msg.method === 'string') this.notificationHandler?.(msg.method, msg.params);
+      return;
+    }
 
-    if ('method' in msg) {
-      // This client never opts into server requests; answer so the daemon does not wait on us.
-      this.socket.send(JSON.stringify({ id: msg.id, error: { code: -32601, message: 'Unsupported by happy-archive' } }));
+    if (typeof msg.method === 'string' && (typeof msg.id === 'string' || typeof msg.id === 'number')) {
+      if (!this.serverRequestHandler?.(msg.method, msg.params, msg.id)) {
+        this.socket.send(JSON.stringify({ id: msg.id, error: { code: -32601, message: 'Unsupported by this Happy control client' } }));
+      }
       return;
     }
 

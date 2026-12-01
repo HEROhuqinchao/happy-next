@@ -18,6 +18,7 @@ import { isMachineOnline } from '@/utils/machineUtils';
 import { sync } from '@/sync/sync';
 import { useUnistyles, StyleSheet } from 'react-native-unistyles';
 import { t } from '@/text';
+import { codexDesktopText } from '@/text/codexDesktop';
 import { useNavigateToSession } from '@/hooks/useNavigateToSession';
 import { machineSpawnNewSession } from '@/sync/ops';
 import { resolveAbsolutePath } from '@/utils/pathUtils';
@@ -977,6 +978,14 @@ export default function MachineDetailScreen() {
                 {/* Machine */}
                 <ItemGroup title={t('machine.machineGroup')}>
                         <MachineAvatarPicker machineId={machine.id} />
+                        {metadata?.platform === 'darwin' && (
+                            <Item
+                                title={codexDesktopText('title')}
+                                subtitle={codexDesktopText('machineHint')}
+                                disabled={!isMachineOnline(machine)}
+                                onPress={() => router.push(`/machine/${machine.id}/codex` as any)}
+                            />
+                        )}
                         <Item
                             title={t('machine.openTerminal')}
                             subtitle={t('machine.openTerminalSubtitle')}

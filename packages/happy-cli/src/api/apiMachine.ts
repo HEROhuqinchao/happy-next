@@ -11,7 +11,7 @@ import { MachineMetadata, DaemonState, Machine, Update, UpdateMachineBody } from
 import { registerCommonHandlers, SpawnSessionOptions, SpawnSessionResult } from '../modules/common/registerCommonHandlers';
 import { registerTerminalHandlers } from '../modules/terminal/registerTerminalHandlers';
 import type { TerminalManager } from '../modules/terminal/terminalManager';
-import { isModelListingAgent, type ModelListingAgent, searchMessagesRequestSchema, userPromptText, type TerminalFrame } from 'happy-wire';
+import { CODEX_DESKTOP_RPC, isModelListingAgent, type ModelListingAgent, searchMessagesRequestSchema, userPromptText, type TerminalFrame } from 'happy-wire';
 import { searchMessageArchive } from '../modules/common/messageArchive';
 import { listClaudeSessionsFromIndex, getClaudeSessionPreview, findClaudeProjectId, readAllClaudeSessionUserMessages, saveClaudeSessionCacheStats } from '@/claude/utils/claudeSessionIndex';
 import { forkAndTruncateSession, forkSession } from '@/claude/utils/claudeSessionFork';
@@ -28,6 +28,7 @@ import { duplicateQoderSession, qoderTranscriptStore, readAllQoderSessionUserMes
 import { fetchLatestQoderModelDescriptions, readCachedQoderModelDescriptions } from '@/qoder/modelTexts';
 import { readAllCodexSessionUserMessages, listCodexSessions, getCodexSessionPreview, saveCodexSessionCacheStats } from '@/codex/utils/codexSessionReader';
 import { forkCodexSession, forkAndTruncateCodexSession } from '@/codex/utils/codexSessionFork';
+import { CodexDesktopBridge } from '@/codex/desktop/CodexDesktopBridge';
 import { executeSessionArchive } from '@/daemon/executeSessionArchive';
 import type { CheckResult, CliUpdatePreflight, UpdateNowResult } from '@/daemon/cliUpdater';
 import type { AgentCliUpdateResult } from '@/daemon/agentCliUpdater';
@@ -243,6 +244,7 @@ export class ApiMachineClient {
     private keepAliveInterval: NodeJS.Timeout | null = null;
     private rpcHandlerManager: RpcHandlerManager;
     private terminalManager: TerminalManager;
+    private codexDesktop: CodexDesktopBridge | null = null;
     /** Taps on the terminal frame stream, besides the server: the loopback socket. */
     private terminalFrameListeners = new Set<(frame: TerminalFrame) => void>();
 
@@ -287,6 +289,12 @@ export class ApiMachineClient {
         });
 
         registerCommonHandlers(this.rpcHandlerManager, '/');
+
+        if (process.platform === 'darwin') {
+            const codexDesktop = new CodexDesktopBridge(configuration.happyHomeDir);
+            this.codexDesktop = codexDesktop;
+            this.rpcHandlerManager.registerHandler(CODEX_DESKTOP_RPC, (params: unknown) => codexDesktop.handle(params));
+        }
 
         // Terminal output goes out on its own event rather than rpc-call: the
         // RPC path answers every call with a round trip, which a stream of
@@ -1358,6 +1366,7 @@ export class ApiMachineClient {
     shutdown() {
         logger.debug('[API MACHINE] Shutting down');
         this.terminalManager?.stop();
+        this.codexDesktop?.stop();
         this.stopKeepAlive();
         if (this.socket) {
             this.socket.close();

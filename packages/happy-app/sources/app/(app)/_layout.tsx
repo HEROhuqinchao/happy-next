@@ -11,6 +11,7 @@ import { Platform, TouchableOpacity, Text } from 'react-native';
 import { isRunningOnMac } from '@/utils/platform';
 import { useUnistyles } from 'react-native-unistyles';
 import { t } from '@/text';
+import { codexDesktopText } from '@/text/codexDesktop';
 import { SettingsHeaderRight } from '@/components/SettingsHeaderRight';
 import { useUnifiedScanner } from '@/hooks/useUnifiedScanner';
 import { useAuth } from '@/auth/AuthContext';
@@ -753,6 +754,14 @@ export default function RootLayout() {
                 options={{
                     ...softHeaderOptions,
                     headerTitle: t('newSession.title'),
+                }}
+            />
+            <Stack.Screen
+                name="machine/[id]/codex"
+                options={{
+                    ...softHeaderOptions,
+                    headerShown: true,
+                    headerTitle: codexDesktopText('title'),
                 }}
             />
             <Stack.Screen
